@@ -1,0 +1,50 @@
+### Préparation et structuration du dataset
+
+Pour réaliser l'analyse exploratoire des données réseau, nous avons utilisé le dataset public CIC-IDS2017, fourni par le Canadian Institute for Cybersecurity. Ce dataset contient des flux réseau correspondant à différentes activités normales et malveillantes.
+
+Les données originales étaient réparties dans huit fichiers CSV, contenant chacun 79 caractéristiques. Après une exploration initiale, nous avons sélectionné cinq variables nécessaires à notre étude : `dst_port`, `duration_ms`, `bytes_sent`, `flow_rate` et `label`.
+
+Une étape de prétraitement a ensuite été réalisée avec Pandas et NumPy. Elle comprenait la conversion des variables numériques, la transformation de la durée des flux de microsecondes en millisecondes, la normalisation de l'étiquette `BENIGN` en `Benign`, le remplacement des valeurs infinies par des valeurs manquantes et la suppression des observations incomplètes. Les ports de destination ont également été vérifiés afin de respecter l'intervalle valide de 0 à 65535.
+
+Les huit fichiers ont ensuite été fusionnés en un seul DataFrame, puis exportés au format Parquet avec une compression Snappy. Le dataset final contient 2 827 876 observations et cinq variables, sans valeurs manquantes dans les colonnes retenues. Il comprend 15 catégories de trafic, dont la classe normale `Benign` et plusieurs types d'attaques.
+
+Enfin, nous avons vérifié l'intégrité du fichier en le rechargeant avec `pandas.read_parquet()` et en contrôlant ses dimensions, ses types de données et la répartition des étiquettes.
+
+Cette préparation constitue la base des analyses statistiques et exploratoires réalisées dans la suite du TP5.
+
+
+
+
+
+
+## Exercice 1 : Déséquilibre des classes, quantiles et longue traîne
+
+### 1. Déséquilibre des classes
+
+L'analyse de la variable `label` révèle un déséquilibre important entre les différentes catégories de trafic. La classe `Benign` représente 80,32 % des observations, soit 2 271 320 flux sur un total de 2 827 876. Les attaques DoS Hulk, PortScan et DDoS représentent respectivement 8,14 %, 5,62 % et 4,53 % du dataset.
+
+Certaines classes sont particulièrement sous-représentées, notamment Heartbleed, qui ne contient que 11 observations (0,0004 %). Un classifieur naïf prédisant systématiquement la classe majoritaire `Benign` obtiendrait une précision de 80,3189 %, sans pour autant détecter les attaques. Ce résultat montre que la précision seule ne constitue pas un indicateur suffisant pour évaluer un modèle de détection d'intrusions.
+
+### 2. Analyse des quantiles et de la dispersion
+
+Le calcul des quantiles, de la moyenne et de l'écart interquartile (IQR) pour les variables `bytes_sent`, `duration_ms` et `flow_rate` met en évidence une forte dispersion des données.
+
+Pour `bytes_sent`, la médiane est de 62 octets, contre une moyenne d'environ 549,85 octets. Pour `duration_ms`, la médiane atteint 31,338 ms, tandis que la moyenne est d'environ 14 800,65 ms. Enfin, pour `flow_rate`, la médiane est de 4 586,60, alors que la moyenne atteint environ 1 491 719.
+
+Ces différences importantes entre les moyennes et les médianes indiquent la présence de valeurs élevées qui influencent fortement les moyennes. Les quantiles supérieurs confirment également l'existence de flux présentant des volumes, des durées et des débits particulièrement importants.
+
+### 3. Analyse de l'asymétrie et de l'aplatissement
+
+Les coefficients de Skewness et de Kurtosis confirment les observations précédentes. La variable `bytes_sent` présente une asymétrie extrêmement positive (805,17) et un excès d'aplatissement très élevé (987 557,16). Cela traduit une distribution fortement concentrée sur les petites valeurs, avec une queue droite très importante.
+
+La variable `duration_ms` présente également une asymétrie positive (2,15) et un Kurtosis de 3,01. Ces résultats indiquent une distribution non symétrique, caractérisée par la présence de valeurs extrêmes.
+
+### 4. Analyse des ports fréquents et rares
+
+L'étude de `dst_port` montre une forte concentration du trafic sur quelques ports de destination. Les ports 53, 80 et 443 représentent respectivement 33,88 %, 21,85 % et 17,87 % du trafic total. Leur part cumulée atteint environ 73,59 %.
+
+Par ailleurs, 53 780 ports sont identifiés comme rares, chacun représentant individuellement moins de 0,1 % du trafic. L'analyse des étiquettes associées à ces ports montre que 76,14 % des flux sont de type `Benign`, tandis que 23,56 % appartiennent à la catégorie `PortScan`. D'autres catégories d'attaques, telles que Bot, Infiltration, Heartbleed et DDoS, sont également présentes.
+
+### Conclusion
+
+Cet exercice met en évidence trois caractéristiques importantes du dataset CIC-IDS2017 : un déséquilibre marqué entre les classes, des distributions statistiques fortement asymétriques et une concentration importante du trafic sur un nombre limité de ports. La présence de valeurs extrêmes et de classes minoritaires devra être prise en compte dans les étapes suivantes de l'analyse exploratoire et de la construction des modèles de Machine Learning.
