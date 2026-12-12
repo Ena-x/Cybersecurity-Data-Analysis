@@ -16,3 +16,26 @@ pyarrow
 jupyter
 "@ | Out-File -Encoding utf8 requirements.txt
 "@ | Out-File -Encoding utf8 .gitignore
+
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+
+# Virtual environment
+.venv/
+venv/
+env/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Dataset files
+data/raw/
+*.parquet
+*.pcap
+*.pcapng
+
+# Temporary files
+*.log
+.DS_Store
